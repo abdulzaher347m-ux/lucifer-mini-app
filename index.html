@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUCIFER MINI APP</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#100b0e;color:white;
+  font-family:Arial,sans-serif;padding:24px;
+}
+header{text-align:center;margin:35px 0}
+h1{color:#ff303d;letter-spacing:5px;font-size:34px}
+p{color:#aaa}
+.card{
+  background:#21151b;border:1px solid #55202d;
+  border-radius:15px;padding:18px;margin:15px 0;
+}
+button{
+  width:100%;padding:15px;border:0;border-radius:10px;
+  background:#a9162d;color:white;font-size:16px;
+  margin-top:12px;cursor:pointer;
+}
+.result{
+  color:#ff7585;font-size:14px;overflow-wrap:anywhere;
+  margin-top:12px;
+}
+video,img{width:100%;border-radius:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>LUCIFER</h1>
+<p>PRIVATE MINI APP</p>
+</header>
+
+<div class="card">
+<h3>📍 موقعیت مکانی</h3>
+<p>فقط با درخواست و اجازه خودت.</p>
+<button onclick="getLocation()">درخواست مکان</button>
+<div class="result" id="location"></div>
+</div>
+
+<div class="card">
+<h3>📁 انتخاب فایل</h3>
+<p>فایل موردنظر را خودت انتخاب کن.</p>
+<input type="file" id="files" multiple>
+<div class="result" id="fileResult"></div>
+</div>
+
+<div class="card">
+<h3>📷 دوربین</h3>
+<p>برای بازکردن دوربین اجازه بده.</p>
+<button onclick="startCamera()">بازکردن دوربین</button>
+<video id="video" autoplay playsinline hidden></video>
+<button onclick="takePhoto()">گرفتن عکس</button>
+<canvas id="canvas" hidden></canvas>
+<div id="photo"></div>
+</div>
+
+<div class="card">
+<button onclick="clearData()">پاک‌کردن اطلاعات صفحه</button>
+</div>
+
+<script>
+function getLocation(){
+ const out=document.getElementById('location');
+ if(!navigator.geolocation){
+ out.textContent='مکان‌یابی پشتیبانی نمی‌شود.';
+ return;
+ }
+ out.textContent='در انتظار اجازه شما...';
+ navigator.geolocation.getCurrentPosition(
+ p=>out.textContent=
+ 'عرض: '+p.coords.latitude+
+ ' | طول: '+p.coords.longitude,
+ e=>out.textContent='دسترسی داده نشد: '+e.message
+ );
+}
+
+document.getElementById('files').onchange=function(){
+ const f=[...this.files];
+ document.getElementById('fileResult').textContent=
+ f.length ? f.map(x=>x.name+' ('+x.size+' bytes)').join('، ')
+ : 'فایلی انتخاب نشد.';
+};
+
+let stream=null;
+
+async function startCamera(){
+ try{
+ stream=await navigator.mediaDevices.getUserMedia({
+ video:{facingMode:'environment'},audio:false
+ });
+ const v=document.getElementById('video');
+ v.srcObject=stream;
+ v.hidden=false;
+ }catch(e){
+ alert('دسترسی دوربین ممکن نشد: '+e.message);
+ }
+}
+
+function takePhoto(){
+ const v=document.getElementById('video');
+ if(!stream || !v.videoWidth){
+ alert('اول دوربین را باز کن.');
+ return;
+ }
+ const c=document.getElementById('canvas');
+ c.width=v.videoWidth;c.height=v.videoHeight;
+ c.getContext('2d').drawImage(v,0,0);
+ const img=document.createElement('img');
+ img.src=c.toDataURL('image/jpeg');
+ document.getElementById('photo').replaceChildren(img);
+}
+
+function clearData(){
+ document.getElementById('location').textContent='';
+ document.getElementById('fileResult').textContent='';
+ document.getElementById('files').value='';
+ document.getElementById('photo').replaceChildren();
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;
+ document.getElementById('video').hidden=true;
+ document.getElementById('video').srcObject=null;
+}
+</script>
+</body>
+</html>
